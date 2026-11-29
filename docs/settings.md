@@ -9,6 +9,7 @@
 - [Network](#network)
 - [Storage](#storage)
 - [System](#system)
+- [Bluetooth](#bluetooth)
 
 ## Appearance
 
@@ -1984,3 +1985,22 @@ itself at the cost of the end of the row: a trailing `Processor` on the CPU, and
 the trailing bracket in which Mesa writes the driver and chip codename rather
 than the card.
 
+
+## Bluetooth
+
+```
+Settings > Bluetooth  >  Bluetooth      >  On
+                        Devices        >  …
+                        Controller     >  …
+                        Configuration  >  …
+```
+
+The devices this machine pairs with, and the controller it pairs from. One row
+turns the radio on and off; under it is what is paired and what is around. The
+rest is the controller's own: which radio this machine uses, what other devices
+call it, and what Bluetooth does when a session starts.
+
+A radio that will not come on says why, instead of flipping back with no
+explanation: a hardware switch is blocking it, the system has blocked it, the
+Bluetooth service is not running, or the service rejected the request — and the
+last of those points at the system log.
