@@ -507,6 +507,44 @@ const BTN_LEFT: u32 = 0x110;
 /// what it already means everywhere on this shell's own screens.
 const BTN_RIGHT: u32 = 0x111;
 
+/// A US keymap, kept only to read what a key would produce on a Latin layout.
+///
+/// Bindings are written with the letters printed on the keyboard — `Super+Q`,
+/// `Super+K` — and those letters are the *US* ones. On a keyboard laid out in
+/// another script the same physical key produces that script's letter instead,
+/// `л` where `K` is printed, so a binding matched against the symbol a key
+/// produced is dead on every letter for anybody typing Cyrillic (or Greek, or
+/// anything else that is not Latin). This keymap answers for the physical key,
+/// whatever layout is in force.
+struct LatinKeymap(xkb::Keymap);
+
+impl std::fmt::Debug for LatinKeymap {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("LatinKeymap")
+    }
+}
+
+impl LatinKeymap {
+    fn new() -> Option<Self> {
+        let context = xkb::Context::new(xkb::CONTEXT_NO_FLAGS);
+        let keymap = xkb::Keymap::new_from_names(
+            &context,
+            "",
+            "",
+            "us",
+            "",
+            None,
+            xkb::KEYMAP_COMPILE_NO_FLAGS,
+        )?;
+        Some(LatinKeymap(keymap))
+    }
+
+    /// What the key at `keycode` produces on the US layout, unshifted.
+    fn syms(&self, keycode: Keycode) -> Vec<Keysym> {
+        self.0.key_get_syms_by_level(keycode, 0, 0).to_vec()
+    }
+}
+
 /// The compositor's keybinding table.
 #[derive(Debug, Default)]
 pub struct KeyBindings {
@@ -521,6 +559,11 @@ pub struct KeyBindings {
     /// configuration file can accidentally remove is not a home button.
     guide: Vec<KeyPattern>,
     bindings: Vec<(KeyPattern, Action)>,
+    /// What each keycode produces on a US layout, so a binding written with a
+    /// Latin letter matches the key it is printed on whatever the keyboard is
+    /// laid out in. `None` where xkbcommon could not compile the US keymap, in
+    /// which case matching falls back to the symbols in force.
+    latin: Option<LatinKeymap>,
 }
 
 impl KeyBindings {
@@ -628,7 +671,11 @@ impl KeyBindings {
             }
         }
 
-        Self { guide, bindings }
+        Self {
+            guide,
+            bindings,
+            latin: LatinKeymap::new(),
+        }
     }
 
     /// The action one keypress runs, if any.
@@ -637,6 +684,17 @@ impl KeyBindings {
     /// symbol and the raw ones — because a chord is written the way the user
     /// thinks of the key, not the way the layout renders it under the
     /// modifiers being held.
+    /// What the key at `keycode` would produce on a US layout, unshifted.
+    ///
+    /// Empty when the US keymap could not be built, and for a key that
+    /// produces nothing there.
+    fn latin_syms(&self, keycode: Keycode) -> Vec<Keysym> {
+        self.latin
+            .as_ref()
+            .map(|latin| latin.syms(keycode))
+            .unwrap_or_default()
+    }
+
     fn lookup<I>(&self, mods: &ModifiersState, syms: I) -> Option<Action>
     where
         I: IntoIterator<Item = Keysym>,
@@ -802,8 +860,13 @@ impl LxbState {
 
             // The modified symbol as well as the raw ones, so that both
             // `Super+Q` and shift-rewritten combos like `Super+Shift+Right`
-            // resolve to the same binding.
-            let candidates = std::iter::once(handle.modified_sym()).chain(handle.raw_syms());
+            // resolve to the same binding. The US symbol is in there too, so a
+            // binding written with the letter printed on the key fires however
+            // the keyboard is laid out: see [`LatinKeymap`].
+            let candidates = std::iter::once(handle.modified_sym())
+                .chain(handle.raw_latin_sym_or_raw_current_sym())
+                .chain(state.lxb.keybindings.latin_syms(keycode))
+                .chain(handle.raw_syms());
             match state.lxb.keybindings.lookup(mods, candidates) {
                 Some(action) => FilterResult::Intercept(Some(action)),
                 // The home button is the shell's and the compositor's, and no
@@ -4341,6 +4404,52 @@ mod tests {
         };
         assert!(!pattern.matches(&shifted_mods, Keysym::from(keysyms::KEY_Q)));
         assert!(shifted.matches(&shifted_mods, Keysym::from(keysyms::KEY_Q)));
+    }
+
+    /// A binding written with the letter printed on the key fires with the
+    /// keyboard laid out in another script, because the physical key is what is
+    /// matched. `Super+K` is the on-screen keyboard, and on a Cyrillic layout
+    /// the key it is printed on produces `л`, which no binding names.
+    #[test]
+    fn a_letter_binding_fires_with_the_keyboard_in_another_script() {
+        let bindings = KeyBindings::from_config(&Config::default());
+
+        // The key the letter K is printed on, found on the US keymap the
+        // bindings keep: that is the whole of what a binding is about.
+        let k = (8u32..=255)
+            .map(Keycode::new)
+            .find(|code| {
+                bindings
+                    .latin_syms(*code)
+                    .iter()
+                    .any(|sym| *sym == Keysym::from(keysyms::KEY_k))
+            })
+            .expect("the US keymap has a K");
+
+        // The same key with the keyboard laid out in Cyrillic produces another
+        // letter, which is the whole of the bug this is about.
+        let context = xkb::Context::new(xkb::CONTEXT_NO_FLAGS);
+        let ru = xkb::Keymap::new_from_names(
+            &context,
+            "",
+            "",
+            "ru",
+            "",
+            None,
+            xkb::KEYMAP_COMPILE_NO_FLAGS,
+        )
+        .expect("the ru keymap compiles");
+        let cyrillic = ru.key_get_syms_by_level(k, 0, 0)[0];
+        assert_ne!(cyrillic, Keysym::from(keysyms::KEY_k), "ru is not us");
+
+        // And Super+K still fires: the binding is matched against the US symbol
+        // for the key as well as the one the layout produced.
+        let mods = ModifiersState {
+            logo: true,
+            ..Default::default()
+        };
+        let candidates = std::iter::once(cyrillic).chain(bindings.latin_syms(k));
+        assert_eq!(bindings.lookup(&mods, candidates), Some(Action::Keyboard));
     }
 
     /// The screenshot chord is written with the digit on it, and the digit is
