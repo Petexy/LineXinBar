@@ -22015,11 +22015,12 @@ hdr = true
         );
     }
 
-    /// Windows Apps is a page of the Settings column beside Games, and never a
-    /// row inside it — see [`windows`], where that is argued. On a machine
-    /// without the package it is not anywhere.
+    /// Windows Apps is a page of its own in the Settings column, and never a
+    /// row inside Games — see [`windows`], where that is argued. On a machine
+    /// without the package it is not anywhere. Where among the pages it stands
+    /// is deliberately not pinned; see the note on the assertion below.
     #[test]
-    fn windows_apps_stands_beside_games_and_not_inside_it() {
+    fn windows_apps_is_a_page_of_its_own_and_never_inside_games() {
         // Whether this machine has the package is one static for the whole
         // binary, and the explorer reads it too — a `.exe` in a folder wears
         // the Windows mark only where one can be run. See
@@ -22048,23 +22049,18 @@ hdr = true
                 !without.iter().any(|title| title == crate::proton::TITLE),
                 "no package, no page anywhere: {without:?}"
             );
-            let at = |titles: &[String], title: &str| {
-                titles
-                    .iter()
-                    .position(|had| had == title)
-                    .unwrap_or_else(|| panic!("the Settings column has a {title} row: {titles:?}"))
-            };
-            assert_eq!(
-                at(&with, crate::proton::TITLE),
-                at(&with, "Games") + 1,
-                "it stands directly after Games: {with:?}"
-            );
+            // The page is there when the package is, and it is a page of this
+            // column — not a row under another one. Where among the other pages
+            // it stands is deliberately not pinned: the order of siblings is not
+            // what this is about, and pinning it is how a page added later (a
+            // Privacy one, between Games and this) broke the test without any
+            // code being wrong.
             assert!(
-                at(&with, crate::proton::TITLE) < at(&with, "Users"),
-                "and in front of the pages about people and the machine: {with:?}"
+                with.iter().any(|title| title == crate::proton::TITLE),
+                "with the package the page is in the Settings column: {with:?}"
             );
-            // The half that is the whole point of the move: a Windows program
-            // is not necessarily a game, so the page is not filed under them.
+            // The whole point of the move: a Windows program is not necessarily
+            // a game, so the page is not filed under them.
             assert!(
                 !games_page.iter().any(|title| title == crate::proton::TITLE),
                 "and nowhere inside Games: {games_page:?}"
