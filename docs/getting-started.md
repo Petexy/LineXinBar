@@ -204,29 +204,39 @@ that one configuration is what it is *known* to work on.
 A Rust toolchain **1.89 or newer**, plus `pkg-config` and the development
 headers for the libraries above. The workspace still declares Rust 1.85 in
 `rust-version`, but the locked dependency graph needs 1.89 or newer; see the
-[packaging notes](packaging.md#validate-the-shared-payload).
+[packaging notes](packaging.md#validate-the-shared-payload). Fedora, Arch and
+NixOS package a new enough toolchain; Debian and Ubuntu ship an older Rust, so
+they take `rustup` instead.
 
 ```sh
 cargo build --release
 ```
 
-Arch (headers ship in the same packages):
+Arch (headers ship in the same packages, Rust included):
 
 ```sh
 pacman -S --needed rust pkgconf clang wayland libinput seatd systemd-libs libdrm \
     mesa libxkbcommon libglvnd libx11 libxcb libxcursor libxi libxkbcommon-x11 \
     alsa-lib ffmpeg
-pacman -S --needed xorg-xwayland dbus wireplumber ddcutil   # optional
+pacman -S --needed xorg-xwayland dbus wireplumber ddcutil   # optional but recommended
 ```
 
-Debian and Ubuntu:
+The second line is recommended, not required: the shell runs without it, but
+`xorg-xwayland` runs X11 applications, `dbus` carries D-Bus activation inside
+the session (screen sharing needs it), `wireplumber` gives the volume bar and
+the volume keys, and `ddcutil` gives brightness for external monitors. Leave it
+out and each of those is missing, and nothing else.
+
+Debian and Ubuntu (their Rust is older than 1.89, so `rustup` selects a current
+one):
 
 ```sh
-apt install build-essential pkg-config cargo clang libwayland-dev libinput-dev \
+apt install build-essential pkg-config clang rustup libwayland-dev libinput-dev \
     libseat-dev libudev-dev libdrm-dev libgbm-dev libxkbcommon-dev \
     libegl1-mesa-dev libx11-dev libxcb1-dev libxcursor-dev libxi-dev \
     libxkbcommon-x11-dev libasound2-dev libavcodec-dev libavformat-dev \
     libavutil-dev libswscale-dev
+rustup default stable
 ```
 
 Fedora:
@@ -239,16 +249,52 @@ dnf install cargo pkgconf-pkg-config clang wayland-devel libinput-devel \
     ffmpeg-free-devel
 ```
 
+NixOS (the rest comes from the flake):
+
+```sh
+nix shell nixpkgs#rustc nixpkgs#cargo
+```
+
+`rustup` is packaged on every one of these, and it is in nixpkgs, if you would
+rather track the latest stable release than the one your distribution ships.
+
 Building the full workspace also needs **PipeWire development headers** for
 `lxb-portal`: `libpipewire` on Arch, `libpipewire-0.3-dev` on Debian/Ubuntu,
-or `pipewire-devel` on Fedora, in addition to the packages above. Run the
-package installation commands with administrator privileges, and check that
-your distribution’s Rust package meets the toolchain requirement.
+or `pipewire-devel` on Fedora, in addition to the packages above. It needs
+**PipeWire 0.3.62 or newer**: Ubuntu 22.04 and Linux Mint 21 ship 0.3.48, which
+is too old, so `scripts/install.sh` stops there and says so rather than failing
+inside a dependency. Run the package installation commands with administrator
+privileges, and check that your distribution’s Rust package meets the toolchain
+requirement.
 
 Package names drift; the library list above is the thing to match if yours
 disagrees. The shell also wants a Vulkan driver at runtime where one exists
 (`vulkan-radeon`, `vulkan-intel`, `mesa-vulkan-drivers`), and falls back to GL
 where it does not.
+
+With the packages above installed, `packaging/build.sh TARGET` builds a package
+for one target, `debian`, `fedora`, `arch` or `nix`:
+
+```sh
+./packaging/build.sh debian
+```
+
+`packaging/build-with-layers.sh TARGET` is the same, but the build uses sccache,
+mold and every core, so it is quicker:
+
+```sh
+./packaging/build-with-layers.sh debian
+```
+
+Either way the packages land in `packaging/out/<target>/`. Install them with
+your distribution's package manager; on Debian and Ubuntu that is:
+
+```sh
+sudo apt install ./packaging/out/debian/*.deb
+```
+
+`scripts/install.sh` goes one step further and installs the result; it is
+described under [Installing from source](#installing-from-source).
 
 Everything built here reports one version, and it is the single line in
 [`VERSION`](../VERSION) at the root of the checkout: every package definition
@@ -257,9 +303,84 @@ a manifest that has drifted away from it. `./scripts/bump-version.sh 0.2.0`
 moves it, along with the two places that have to carry the number as a literal;
 [the packaging guide](packaging.md) says which and why.
 
+## Installing from source
+
+`scripts/install.sh` does the whole of the above by itself: it works out which
+distribution this is, installs the build dependencies that distribution needs,
+runs the packaging build, and installs what was built.
+
+```sh
+./scripts/install.sh
+```
+
+By default the build uses **sccache** (every crate it has built before is taken
+from its cache, so a rebuild compiles only what you changed), **mold** (a
+quicker linker) and every core of the machine. Pass `--no-layers` for a plain
+build without them, and `--build` to build the package without installing it:
+
+```sh
+./scripts/install.sh --no-layers
+./scripts/install.sh --build
+```
+
+It understands Debian and its derivatives (Ubuntu, Zorin, Mint …), Fedora and
+its derivatives (RHEL …), Arch and its derivatives (Manjaro, EndeavourOS …), and
+NixOS. On anything else it says so and stops. It needs `sudo` (or to be run as
+root) to install the dependencies and the package.
+
+On NixOS there is nothing for a package manager to do: the script builds the
+flake's package and then tells you to enable the module in your configuration,
+which is how NixOS installs it:
+
+```nix
+{
+  imports = [ inputs.linexinbar.nixosModules.default ];
+  programs.linexinbar.enable = true;
+}
+```
+
+If you want the packages built and not installed — the same build, on its own —
+`packaging/build-with-layers.sh TARGET` runs it for one target (`debian`,
+`fedora`, `arch` or `nix`), with the same layers.
+
+To remove an installed LineXinBar, `scripts/uninstall.sh` is the counterpart:
+it removes the packages `install.sh` installed, by the same distribution's
+package manager. Pass `--purge` to take this user's settings with them, along
+with the build's leftovers: the crate cache sccache keeps, and the packages and
+build tree the packaging build wrote into the checkout. On NixOS it prints how
+to finish, since the shell is removed from the configuration there:
+
+```sh
+./scripts/uninstall.sh
+./scripts/uninstall.sh --purge
+```
+
+The details of each distribution's packaging — the components, the dependency
+lists and the checks — are in [the packaging guide](packaging.md).
+
 ## Running
 
 ### Nested, for development
+
+These scripts build LineXinBar into `target/release` in the checkout and open it
+in a window. That is a place of its own: `scripts/install.sh` and the packaging
+build keep their output in other directories (`target/debian` and
+`packaging/out`), so running these never disturbs an installed LineXinBar or a
+package you are building.
+
+`scripts/run-nested.sh` builds the project and opens a session like this for
+you:
+
+```sh
+./scripts/run-nested.sh
+```
+
+`scripts/run-nested-with-build-layers.sh` is the same, but its build uses
+sccache, mold and every core, so the rebuild before the session is quicker:
+
+```sh
+./scripts/run-nested-with-build-layers.sh
+```
 
 The compositor appears as an ordinary window in your existing session, so it
 can be started and killed without touching a TTY.
