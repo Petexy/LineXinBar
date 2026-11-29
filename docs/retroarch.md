@@ -45,6 +45,14 @@ at a time:
 3. **Both done.** The press steps across to the **RetroArch** column, which
    stands immediately after Steam's.
 
+**Installing and removing RetroArch itself.** Where a native RetroArch is
+available the shell prefers it and offers **Install natively** beside **Install
+via Flatpak**; it says which one is installed. **Remove** uninstalls RetroArch
+and keeps your game files, saves and RetroArch settings. **Remove everything**
+deletes its data folder too — settings, cores, saves and BIOS files kept there —
+while game files in your chosen folder stay. **Remove leftover data** deletes
+that folder later on its own, naming it first.
+
 The row that asks where the games are stands at the head of that column for as
 long as the question is open — nobody has chosen a folder, or the one they chose
 cannot be read this morning, or there is nothing in it yet — and goes the moment

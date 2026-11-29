@@ -107,6 +107,24 @@ whole library:
 - **Everything else underneath**, alphabetically. A game being downloaded is
   not one that can be played, so it sits with these until it is.
 
+## Installing and removing Steam
+
+Steam is installed **natively**, which the shell recommends, or **via Flatpak**
+where a Flatpak is offered; the shell says which one is installed, and marks a
+Flatpak that is not the official package. Whatever it has to download on the way
+is shown in the Games column and in the guide's corner.
+
+**Remove** uninstalls the client and keeps its local data — the games, the
+saves, the settings. **Remove everything** deletes the Flatpak data folder too,
+including games and saves kept there. The data can be removed later on its own,
+with **Remove leftover data**, which names the folders it will delete. If a user
+is signed in, the removal can also take that user's local data, and says so:
+signing in again would then be needed.
+
+The **controller rules** are a package of their own. Installing Steam offers
+them, because they are what lets Steam see a supported controller, and they can
+be removed on their own after Steam itself is gone.
+
 ## Covers, and the picture behind them
 
 A library drawn as a column of identical Steam marks says only how many games

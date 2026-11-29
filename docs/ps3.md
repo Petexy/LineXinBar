@@ -57,7 +57,9 @@ because it is the only row there that takes something away. It asks first, with
 two answers: **Remove** leaves RPCS3's own folder where it is, and **Remove
 everything** takes that too, which for RPCS3 is the console's drives as well —
 the system software, the games you installed from packages, your saves and your
-trophies. The game files in your own folder stay either way. It works the same
+trophies. The game files in your own folder stay either way, and **Remove
+leftover data** deletes RPCS3's own folder later on its own, naming it first.
+It works the same
 on a machine where you installed RPCS3 yourself, whichever way you installed it,
 and an RPCS3 that arrived as an AppImage is removed by deleting that file; the
 whole of it is in `docs/configuration.md` under *Taking it off again*.

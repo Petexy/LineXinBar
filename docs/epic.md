@@ -195,6 +195,14 @@ folder.
   highlighted. Games from the EA app and Ubisoft Connect are taken off Heroic's
   list; everything else is removed from the disk.
 
+**Installing and removing Heroic itself.** The launcher is installed
+**natively**, which the shell recommends, or **via Flatpak** where one is
+offered, and the shell says which is installed. **Remove** uninstalls Heroic and
+keeps its settings, saved sign-in and installed Epic games; **Remove
+everything** deletes its local data too, including the settings, the saved
+sign-in and the files it downloaded to run games. **Remove leftover data**
+deletes those folders later on its own, naming them first.
+
 ## Playing
 
 An installed game starts through **Heroic's own shortcut**,

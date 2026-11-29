@@ -451,6 +451,12 @@ explains why a table of BIOS file names here would be wrong within a year.
 
 ### Installing it
 
+Where a native build is available the shell prefers it, and the press offers
+**Install natively** beside **Install via Flatpak**; the row then says which one
+is installed, and a Flatpak that is not the official package is marked as such.
+The native build is preferred because it can open a ROM wherever the user keeps
+one, where a sandboxed one is limited to their home directory.
+
 flatpak installs a runtime, its extensions and the application as separate jobs,
 each with a progress bar of its own that starts again at nothing — so a panel
 showing that percentage filled and emptied three or four times over with one
@@ -528,6 +534,10 @@ questions and only you can answer the second:
   saves.
 * **Remove everything** takes the folder as well, which is what starting again
   from nothing means.
+* **Remove leftover data** is a row of its own, for later: it deletes those
+  folders on their own, listing them first and saying that whatever is in them
+  goes with them, for somebody who removed the program with **Remove** and then
+  decided the data could go too.
 
 The second is a separate button rather than part of the first because a
 program's own folder is its settings on one machine and your whole library on
