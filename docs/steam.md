@@ -401,6 +401,13 @@ else's, so both are a **question**: the press is refused, nothing is touched,
 and the panel offers **Move Steam Here** beside **Not Now**. Only the answer to
 that question may stop a client this session did not start.
 
+Where the client merely has to be out of the way — opening Steam, launching a
+game, installing one — the question is a smaller one: **Close Steam**, with what
+it costs spelled out, that closing Steam can interrupt games and downloads. A
+client that will not go quietly is asked about separately, and **Force quit
+Steam** is the answer to that one. Either way, the action that was blocked is
+tried again once the client is gone.
+
 The same rule covers signing out. Signing out of LineXinBar stops Valve's client
 only when it is this session's; a Steam running on the desktop next door is left
 alone, with its download.
