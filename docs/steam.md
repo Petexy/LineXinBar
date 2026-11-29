@@ -664,6 +664,13 @@ Running both through one function is how a failed download came to be reported
 on screen as *"Steam would not take the credential"* — a sentence about a
 password, printed over a game.
 
+**Parental controls stop an install with a question of their own.** When Steam
+reports that the parental lock is in the way, the shell asks for the four-digit
+PIN on its own panel, masked as it is typed, and hands it to the client to
+check. A PIN Steam accepts unlocks the lock and the install is tried again; one
+it rejects is asked for again. Steam's attempt limit is its own, and reaching it
+is said plainly.
+
 **Which library a game goes into is asked on the shell's own panel**, on a
 machine with more than one. Valve's wizard stops at `ShowConfig` whenever there
 is more than one library and the game may be moved (`bCanChangeInstallFolder`)
