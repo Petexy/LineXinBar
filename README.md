@@ -39,31 +39,41 @@ Captured from a nested session of the project’s local release build.
 
 ## Get started
 
-LineXinBar runs on **Linux**. A native session needs a working GPU driver and
-**systemd-logind or seatd**. You can also try it in a window inside your existing
-desktop.
+LineXinBar runs on Linux, and needs a working graphics driver. It also expects
+**systemd-logind or seatd**. You can try it in a window on top of the desktop
+you already use, without setting any of that up.
 
-**Build a package:** recipes are included for
-[Arch Linux, Debian/Ubuntu, Fedora and Nix/NixOS](docs/packaging.md).
-Install the compositor and desktop packages, then select **LineXinBar** in your
-login screen.
+**Install a package.** Build recipes are included for
+[Arch Linux, Debian/Ubuntu, Fedora and Nix/NixOS](docs/packaging.md). Build one,
+install it, and pick **LineXinBar** in your display manager, the login screen
+where you choose a session.
 
-**Try it from source:** install Rust **1.89 or newer** and the
-[build dependencies](docs/getting-started.md#building), then run from the checkout:
+**Or let a script do it.** `scripts/install.sh` builds and installs everything
+for you in Debian-based, Fedora-based, Arch-based and NixOS distros:
+
+```sh
+./scripts/install.sh
+```
+
+Then pick **LineXinBar** in your display manager, the login screen where you
+choose a session.
+
+**Just want a look?** Install Rust **1.89 or newer** and
+[what it needs to build](docs/getting-started.md#building), then run:
 
 ```sh
 ./scripts/run-nested.sh
 ```
 
-The script builds the project and opens a nested desktop with its own session
-bus. To build without launching it:
+That builds the project and opens LineXinBar in a window, leaving your current
+desktop untouched. To build it without opening it:
 
 ```sh
 cargo build --release --locked
 ```
 
-See [Getting started](docs/getting-started.md) for native sessions, dependency
-lists and testing with multiple virtual displays.
+[Getting started](docs/getting-started.md) has more detail on all the packages
+and everything else.
 
 ## Basic controls
 
