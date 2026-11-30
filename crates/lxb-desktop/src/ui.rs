@@ -7901,9 +7901,10 @@ fn friends_invite_card(
         label: crate::i18n::text("shell-accept"),
         // The button the legend at the foot of the panel names, which is the
         // top face button — on a keyboard the Menu key, drawn as the right
-        // mouse button on this shell's standing rule that no key printed on a
-        // keyboard says that button to as many people. See `icons::MOUSE_RIGHT`
-        // and `action_for_keysym`, where Menu, F10 and `y` are all this one.
+        // mouse button on this shell's standing rule that no one key says that
+        // button to as many people, with F10 beside it because that is the key
+        // that comes closest. See `icons::MOUSE_RIGHT`, [`hint_also`] and
+        // `action_for_keysym`, where Menu, F10 and `y` are all this one.
         glyph: match view.pad {
             true => crate::icons::PAD_NORTH,
             false => crate::icons::MOUSE_RIGHT,
@@ -12574,13 +12575,45 @@ const LEGEND_SMALLEST: f32 = 0.55;
 /// How wide a legend row comes out: each button, the air beside it, the word
 /// the shell has estimated, and the air between one pair and the next.
 ///
+/// The key that does the same job as the mouse a pair draws, where there is
+/// one.
+///
+/// The right mouse button raises the menu; F10 raises the same one, and so do
+/// the Menu key and `y` — see `action_for_keysym`, which answers all of them
+/// with `Action::Menu`. So a pair whose keyboard half is the mouse says only
+/// half of what the keyboard can do, and the key is drawn beside it. `None`
+/// for every other pair: a pad draws its top face button there instead, and
+/// there is no F10 on a pad.
+fn hint_also(glyph: &str) -> Option<&'static str> {
+    (glyph == crate::icons::MOUSE_RIGHT).then_some(crate::icons::KEY_F10)
+}
+
+/// The room the slash between two marks of one pair is given.
+///
+/// A mark of its own rather than a wider gap, because a gap is what two buttons
+/// that go *together* are drawn with — and the two ways to the menu do not go
+/// together. It is the one thing in the row that says "or".
+fn hint_separator(size: &LegendSize) -> f32 {
+    size.label * 0.7
+}
+
 /// The estimate rather than the true shaped width, because that is what the row
 /// is *laid out* from — see [`legend_word_width`]. What this measures is
 /// therefore exactly the room the row will take, not a guess at it.
 fn legend_ink(hints: &[Hint], size: &LegendSize) -> f32 {
     hints
         .iter()
-        .map(|hint| size.glyph + size.gap + legend_word_width(hint.label, size.label))
+        .map(|hint| {
+            // A second mark, the slash between the two and the gap either side
+            // of it — see [`hint_also`] and [`hint_separator`].
+            let also = match hint_also(hint.glyph) {
+                Some(_) => {
+                    size.glyph + size.gap + hint_separator(size) + size.gap + size.glyph + size.gap
+                }
+                None => 0.0,
+            };
+            also + size.glyph + size.gap + legend_word_width(hint.label, size.label)
+        })
         .sum::<f32>()
         + size.step * hints.len().saturating_sub(1) as f32
 }
@@ -12696,13 +12729,54 @@ fn legend_row(
 ) -> f32 {
     let mut at = right;
     for hint in hints.iter().rev() {
+        // The key beside the mouse, where there is one, drawn to its right with
+        // a slash between them so the pair reads left to right as *either* way
+        // to the same menu — see [`hint_also`] and [`hint_separator`].
+        let mut left = at;
+        if let Some(also) = hint_also(hint.glyph) {
+            if let Some(slot) = slots.glyph(also) {
+                quads.push(shaded(
+                    Quad {
+                        x: at - size.glyph,
+                        y: middle - size.glyph * 0.5,
+                        w: size.glyph,
+                        h: size.glyph,
+                        slot,
+                        color: glyph_ink,
+                        ..Quad::default()
+                    },
+                    Some(also),
+                ));
+            }
+            // The slash between them: two ways to one thing, not two presses
+            // together.
+            let sep = hint_separator(size);
+            let slash_size = size.label * 1.4;
+            let slash_x = at - size.glyph - size.gap - sep;
+            texts.push(Text {
+                content: "/".to_string(),
+                x: slash_x,
+                y: middle - slash_size * 0.5 - slash_size * 0.12,
+                size: slash_size,
+                color: label_ink,
+                bold: false,
+                max_width: sep,
+                align: TextAlign::Center,
+                clip: None,
+                halo: 0.0,
+                lines: 1,
+                cut: Cut::Tail,
+                mono: false,
+            });
+            left = slash_x - size.gap;
+        }
         // A glyph the shell could not rasterise leaves a gap rather than the
         // fallback application icon, which in a row like this would read as
         // "press the app".
         if let Some(slot) = slots.glyph(hint.glyph) {
             quads.push(shaded(
                 Quad {
-                    x: at - size.glyph,
+                    x: left - size.glyph,
                     y: middle - size.glyph * 0.5,
                     w: size.glyph,
                     h: size.glyph,
@@ -12714,7 +12788,7 @@ fn legend_row(
             ));
         }
         let word = legend_word_width(hint.label, size.label);
-        let ends = at - size.glyph - size.gap;
+        let ends = left - size.glyph - size.gap;
         texts.push(Text {
             content: hint.label.to_string(),
             x: ends - word,
@@ -12779,10 +12853,10 @@ fn start_hints(pad: bool, options: bool, friends: bool) -> Vec<Hint> {
         icons::KEY_ENTER,
     )];
     if options {
-        // The picker's own pair, said the same way — including its keyboard
-        // half being a mouse rather than a key. See [`picker_hints`], where the
-        // reason is written down: no key printed on a keyboard says "menu" to
-        // as many people as the right button does.
+        // The picker's own pair, said the same way — its keyboard half a mouse
+        // with F10 beside it. See [`picker_hints`], where the reason is written
+        // down: no one key says "menu" to as many people as the right button
+        // does, and F10 is the one that comes closest.
         hints.push(one(
             crate::i18n::text("shell-options"),
             icons::PAD_NORTH,
@@ -15752,10 +15826,11 @@ fn picker_hints(approves: bool, pad: bool) -> Vec<Hint> {
     // application asking for images showed a folder of images and no sign that
     // the rest of the disk was one press away.
     //
-    // Its keyboard half is a mouse rather than a key, which is the one place
-    // this legend leaves the keyboard. A menu is raised with the right button
-    // by anybody holding a pointer, and no key printed on a keyboard says the
-    // same thing to as many people. See `icons::MOUSE_RIGHT`.
+    // Its keyboard half is a mouse rather than a key, because a menu is raised
+    // with the right button by anybody holding a pointer and no one key says
+    // "menu" to as many people. The key that comes closest is drawn beside it
+    // — see [`hint_also`], which adds F10, the key every desktop spells this
+    // menu with. See `icons::MOUSE_RIGHT`.
     hints.push(one(
         crate::i18n::text("shell-options"),
         icons::PAD_NORTH,
