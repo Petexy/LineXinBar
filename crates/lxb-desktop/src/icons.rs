@@ -101,6 +101,10 @@ pub const MOUSE_RIGHT: &str = "lxb:mouse-right";
 pub const KEY_ESCAPE: &str = "lxb:key-escape";
 pub const KEY_SPACE: &str = "lxb:key-space";
 pub const KEY_ENTER: &str = "lxb:key-enter";
+/// And the key that raises the menu the right mouse button raises, drawn with
+/// the letters printed on it. See key-f10.svg, and `action_for_keysym`, where
+/// F10 and the Menu key are both `Action::Menu`.
+pub const KEY_F10: &str = "lxb:key-f10";
 /// And the key that is this shell's guide button on a keyboard, drawn with the
 /// diamond a Unix keyboard prints on it. The one mark for that key that is not
 /// somebody's logo; see key-super.svg.
@@ -995,7 +999,7 @@ pub fn letter_mark(letter: char) -> Option<&'static str> {
 /// has these whatever is installed on the machine — which is what the
 /// quick-settings bars are *for* — and they are still drawings, editable in
 /// anything that opens an SVG rather than in a string literal.
-pub const BUILTIN: [(&str, &str); 162] = [
+pub const BUILTIN: [(&str, &str); 163] = [
     (VOLUME, include_str!("glyphs/volume.svg")),
     (VOLUME_MUTED, include_str!("glyphs/volume-muted.svg")),
     (BRIGHTNESS, include_str!("glyphs/brightness.svg")),
@@ -1034,6 +1038,7 @@ pub const BUILTIN: [(&str, &str); 162] = [
     (KEY_ESCAPE, include_str!("glyphs/key-escape.svg")),
     (KEY_SPACE, include_str!("glyphs/key-space.svg")),
     (KEY_ENTER, include_str!("glyphs/key-enter.svg")),
+    (KEY_F10, include_str!("glyphs/key-f10.svg")),
     (KEY_SUPER, include_str!("glyphs/key-super.svg")),
     (KEY_SHIFT, include_str!("glyphs/key-shift.svg")),
     (KEY_P, include_str!("glyphs/key-p.svg")),
@@ -2956,15 +2961,16 @@ pub(crate) mod tests {
     fn every_built_in_glyph_ships_and_draws_something() {
         assert_eq!(
             BUILTIN.len(),
-            162,
+            163,
             "a speaker, a struck-out one, a sun, a note, the three transport \
              buttons and the second face of the middle one, a stick pointer, a \
              mixer, a \
              moon, a \
              bell, seven \
-             controller buttons, both sticks pressed and the four shoulder buttons, a mouse, six keycaps — \
-             the fifth being the Shift the friends panel is raised with and the \
-             sixth the bare P the floating video is reached by — four arrows, a \
+             controller buttons, both sticks pressed and the four shoulder buttons, a mouse, seven keycaps — \
+             the fifth being the Shift the friends panel is raised with, the \
+             sixth the bare P the floating video is reached by and the seventh \
+             the F10 the menu is raised with on a keyboard — four arrows, a \
              keyboard folding away, a power \
              symbol, one per column of the category row — the open carton with \
              an arrow coming down into it that Software wears and the head of \
@@ -3107,6 +3113,7 @@ pub(crate) mod tests {
                 KEY_ESCAPE,
                 KEY_SPACE,
                 KEY_ENTER,
+                KEY_F10,
                 KEY_SUPER,
                 KEY_SHIFT,
                 KEY_P,

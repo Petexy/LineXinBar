@@ -1,0 +1,28 @@
+<!--
+  The F10 key, as the key is labelled.
+
+  key-escape.svg's bare word, and for its reason: the letters are what is
+  printed on the key, and no cap is needed to say so — F10 names one key on
+  every keyboard and nothing else in this shell spells it. Set in the same
+  stroked line as ESC, one size, because the two are drawn side by side in
+  the same legend.
+
+  Drawn because the right mouse button is not the only way to the menu it
+  raises: `action_for_keysym` answers the Menu key, F10 and `y` with the same
+  `Action::Menu`, so the legend beside `mouse-right.svg` names the key as well
+  as the button.
+
+  lxb:shape — the material is computed from this outline. See
+  category-games.svg, which is where it is explained.
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <g fill="none" stroke="#fff" stroke-width="1.6"
+     stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4.6 7.0v10.0"/>
+    <path d="M4.6 7.0h4.0"/>
+    <path d="M4.6 11.9h3.2"/>
+    <path d="M11.4 9.4 13.0 7.8v9.2"/>
+    <path d="M19.0 7.2a2.2 4.8 0 1 1 0 9.6 2.2 4.8 0 1 1 0-9.6"/>
+  </g>
+</svg>
